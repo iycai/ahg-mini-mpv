@@ -1,0 +1,55 @@
+name: probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/probe.yml'
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: false
+          install: >-
+            mingw-w64-i686-gcc
+            mingw-w64-i686-pkgconf
+            mingw-w64-i686-nasm
+            mingw-w64-i686-meson
+            mingw-w64-i686-ninja
+            mingw-w64-i686-libass
+            mingw-w64-i686-libplacebo
+            mingw-w64-i686-luajit
+            mingw-w64-i686-freetype
+            mingw-w64-i686-fribidi
+            mingw-w64-i686-harfbuzz
+
+      - name: packages-available
+        run: |
+          pacman -Q | grep -Ei 'libass|libplacebo|luajit|freetype|fribidi|harfbuzz|meson|nasm' || true
+
+      - name: static-libs
+        run: |
+          ls -l /mingw32/lib | grep -Ei 'lib(ass|placebo|freetype|fribidi|harfbuzz|luajit)' || true
+
+      - name: pc-versions
+        run: |
+          pkg-config --modversion libass || true
+          pkg-config --modversion libplacebo || true
+          pkg-config --modversion luajit || true
+          pkg-config --modversion freetype2 || true
+          pkg-config --modversion fribidi || true
+          pkg-config --modversion harfbuzz || true
+          meson --version || true
+          nasm -v || true
+
+      - name: pc-libs-static
+        run: |
+          pkg-config --libs --static libass || true
+          pkg-config --libs --static libplacebo || true
